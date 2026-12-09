@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IssuePilot · Routing Console</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5fa;color:#211e36;font:16px/1.55 system-ui,sans-serif}main{max-width:1040px;margin:auto;padding:36px 20px}header{background:#26204c;color:white;padding:14px 24px}header a{color:white;float:right}h1,h2,p{margin:0 0 10px}.intro{margin-bottom:24px}.intro p,.muted{color:#56546a}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.card{background:white;border:1px solid #e3e1ec;border-radius:13px;padding:20px;margin-bottom:16px;min-width:0}label{display:block;font-weight:650;margin:10px 0}input,textarea,select,button{font:inherit}input,textarea,select{display:block;width:100%;padding:8px;border:1px solid #aaa5ba;border-radius:7px;margin-top:4px}textarea{min-height:95px}button{padding:8px 14px;border:0;border-radius:7px;background:#5035b7;color:white;cursor:pointer}button:disabled{opacity:.65}li{margin:5px 0;overflow-wrap:anywhere}a{color:#5035b7}.error{color:#961a32}dd{margin:0 0 10px;overflow-wrap:anywhere}dt{font-weight:700}@media(max-width:680px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><strong>IssuePilot</strong><a href="/docs">API docs</a></header>
+<main>
+<section class="intro"><h1>Issue routing console</h1><p>Submit a software issue to see a team recommendation, supporting terms, and possible duplicates.</p></section>
+<div class="grid">
+<section class="card"><h2>New issue</h2>
+<form id="issue">
+<label>Title <input name="title" maxlength="160" required placeholder="API login returns 500"></label>
+<label>Description <textarea name="description" maxlength="3000" required placeholder="The login endpoint throws an exception for valid users."></textarea></label>
+<label>Priority <select name="priority"><option>Normal</option><option>Low</option><option>High</option></select></label>
+<button>Analyze and save</button>
+<p id="error" class="error" role="alert"></p>
+</form></section>
+<section class="card" aria-live="polite"><h2>Routing result</h2><div id="result"><p class="muted">Submit an issue to see its result.</p></div></section>
+</div>
+<section class="card"><h2>Recent issues</h2><ul id="history"></ul></section>
+<p class="muted">Review prototype · trained on synthetic examples</p>
+</main>
+<script>
+const form = document.querySelector('#issue');
+const result = document.querySelector('#result');
+const error = document.querySelector('#error');
+const historyList = document.querySelector('#history');
+
+function node(tag, value) {
+    const element = document.createElement(tag);
+    element.textContent = value;
+    return element;
+}
+
+async function refreshHistory() {
+    try {
+        const response = await fetch('/api/issues');
+        if (!response.ok) throw new Error();
+        const issues = await response.json();
+        historyList.replaceChildren(...issues.map(issue => node('li',
+            '#' + issue.id + ' ' + issue.title + ' · ' + issue.priority + ' priority · ' + issue.result.status
+        )));
+        if (!issues.length) historyList.append(node('li', 'No issues submitted yet.'));
+    } catch {
+        historyList.replaceChildren(node('li', 'Could not load saved issues.'));
+    }
+}
+
+function showResult(data) {
+    const duplicate = data.possible_duplicate;
+    const details = [
+        ['Saved issue', '#' + data.id],
+        ['Category', data.category ?? 'Undetermined'],
+        ['Recommended team', data.recommended_team ?? 'Manual triage'],
+        ['Model confidence', data.confidence === null ? 'Unavailable' : (data.confidence * 100).toFixed(1) + '%'],
+        ['Supporting terms', data.supporting_terms.map(([term, weight]) => term + ' (' + weight.toFixed(2) + ')').join(', ') || 'None'],
+        ['Possible duplicate', duplicate ? '#' + duplicate.id + ' ' + duplicate.title + ' (' + Math.round(duplicate.similarity * 100) + '% similarity)' : 'None found'],
+        ['Triage status', data.status],
+    ];
+    const list = node('dl', '');
+    for (const [label, value] of details) list.append(node('dt', label), node('dd', value));
+    result.replaceChildren(list);
+}
+
+form.addEventListener('submit', async event => {
+    event.preventDefault();
+    error.textContent = '';
+    const button = form.querySelector('button');
+    button.disabled = true;
+    try {
+        const response = await fetch('/api/issues', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(Object.fromEntries(new FormData(form))),
+        });
+        if (response.status === 422) throw new Error('Enter a title and description within the limits.');
+        if (!response.ok) throw new Error('Could not save the issue. Check the server terminal.');
+        showResult(await response.json());
+        await refreshHistory();
+    } catch (problem) {
+        error.textContent = problem.message;
+    } finally {
+        button.disabled = false;
+    }
+});
+refreshHistory();
+</script>
+</body>
+</html>
