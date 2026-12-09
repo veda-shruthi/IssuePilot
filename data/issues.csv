@@ -1,0 +1,25 @@
+split,title,description,category
+train,Checkout button overlaps the total,On mobile the checkout button covers the order summary,UI
+train,Modal remains off screen,The dialog is clipped on narrow windows,UI
+train,Navigation links too small,The menu font and spacing need improvement,UI
+train,Color contrast on dark mode,The text is unreadable against the background,UI
+train,Profile layout breaks,The profile avatar and labels overflow the page,UI
+train,Dropdown hidden behind header,The menu appears underneath the sticky navigation,UI
+train,API login returns 500,The login endpoint throws an exception for valid users,API
+train,Orders endpoint times out,The server request fails before returning JSON,API
+train,Upload route rejects files,The API returns 400 for a valid image payload,API
+train,Authentication token expires early,A valid session token gets an unauthorized response from the server,API
+train,Incorrect HTTP status,The payment endpoint returns 200 after a request error,API
+train,Response schema mismatch,The API response lacks the required fields,API
+train,Database migration fails,SQL migration cannot add a column to the users table,Data
+train,Deadlock during insert,Two transactions try to update the same database rows,Data
+train,Slow SQL query,The orders table query needs an index,Data
+train,Duplicate rows in customers table,Missing unique constraint allows repeated inserts,Data
+train,Database backup restore fails,SQLite cannot open the restored file,Data
+train,Foreign key constraint error,Deleting a parent row fails when child records exist,Data
+test,Unreadable text in mobile menu,The sidebar font has poor contrast on dark background,UI
+test,Settings dialog overlaps navigation,The modal is clipped when the window is narrow,UI
+test,Orders API returns a server error,The endpoint rejects a valid JSON request,API
+test,Authentication middleware rejects a session token,Protected routes return an unauthorized HTTP response,API
+test,SQL search is slow,An index is missing on the customer table,Data
+test,Insert transaction violates constraint,Writing a row fails with a database foreign key error,Data
